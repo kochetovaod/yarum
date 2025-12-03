@@ -1,0 +1,63 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: yarum-app
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      - db
+    environment:
+      # эти переменные потом продублируем в .env
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: yarum
+      DB_USERNAME: yarum
+      DB_PASSWORD: secret
+    networks:
+      - yarum-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: yarum-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - yarum-net
+
+  db:
+    image: postgres:16
+    container_name: yarum-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yarum
+      POSTGRES_USER: yarum
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - yarum-net
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: yarum-mailhog
+    ports:
+      - "8025:8025"   # веб-интерфейс для тестовых писем
+    networks:
+      - yarum-net
+
+networks:
+  yarum-net:
+
+volumes:
+  pgdata:
